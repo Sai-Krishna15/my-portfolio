@@ -1,52 +1,54 @@
-import { useRef } from "react";
-import { motion, useScroll, useTransform, useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface SectionParallaxWatermarkProps {
-  /** The large watermark word (e.g. "PROFILE", "SKILLS", "SYSTEMS", "CAREER", "CONNECT") */
   text: string;
-  /** Direction of horizontal glide during scroll */
   direction?: "left-to-right" | "right-to-left";
-  /** Optional vertical offset class (e.g. top-4, top-8) */
   topOffset?: string;
-  /** Optional secondary subtitle or tag */
   tag?: string;
 }
 
 export function SectionParallaxWatermark({
   text,
   direction = "left-to-right",
-  topOffset = "top-4 sm:top-8",
+  topOffset = "top-6 sm:top-10",
   tag,
 }: SectionParallaxWatermarkProps) {
-  // Each section has its own isolated container ref that spans the full height of that section
   const containerRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
 
-  // Scroll tracking is scoped strictly to this individual section's entry and exit
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"],
-  });
+  useEffect(() => {
+    const container = containerRef.current;
+    const textEl = textRef.current;
+    if (!container || !textEl) return;
 
-  // Smooth out scroll progress with useSpring for ultra-silky fluid motion
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 90,
-    damping: 25,
-    restDelta: 0.001,
-  });
+    const ctx = gsap.context(() => {
+      const fromX = direction === "left-to-right" ? -90 : 90;
+      const toX = direction === "left-to-right" ? 90 : -90;
 
-  // Each section starts fresh at progress=0 (when entering) and ends at progress=1 (when leaving)
-  const xTransform = useTransform(
-    smoothProgress,
-    [0, 1],
-    direction === "left-to-right" ? ["-120px", "120px"] : ["120px", "-120px"]
-  );
+      gsap.fromTo(
+        textEl,
+        { x: fromX, opacity: 0.45 },
+        {
+          x: toX,
+          opacity: 0.95,
+          ease: "none",
+          force3D: true,
+          scrollTrigger: {
+            trigger: container,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.8,
+          },
+        }
+      );
+    }, containerRef);
 
-  // Subtle opacity curve: enters softly when this section appears, peaks during center reading area, exits softly
-  const opacityTransform = useTransform(
-    scrollYProgress,
-    [0, 0.25, 0.75, 1],
-    [0.12, 0.7, 0.7, 0.12]
-  );
+    return () => ctx.revert();
+  }, [direction]);
 
   return (
     <div
@@ -54,27 +56,22 @@ export function SectionParallaxWatermark({
       aria-hidden="true"
       className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none -z-10 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]"
     >
-      <div className={`absolute ${topOffset} left-0 right-0 w-full flex flex-col items-center justify-center`}>
-        <motion.div
-          style={{ x: xTransform, opacity: opacityTransform }}
+      <div
+        className={`absolute ${topOffset} left-0 right-0 w-full flex flex-col items-center justify-center`}
+      >
+        <div
+          ref={textRef}
           className="flex flex-col items-center justify-center whitespace-nowrap will-change-transform"
         >
           {tag && (
-            <span className="text-[8px] sm:text-xs font-mono font-medium tracking-[0.3em] uppercase text-sky-400/40 mb-1">
+            <span className="text-[10px] sm:text-xs font-mono font-semibold tracking-[0.3em] uppercase text-brand/60 dark:text-brand-powder/60 mb-1">
               {tag}
             </span>
           )}
-          <span
-            className="text-5xl sm:text-6xl md:text-[9rem] lg:text-[11rem] font-black uppercase tracking-[0.1em] leading-none select-none"
-            style={{
-              WebkitTextStroke: "1.5px rgba(56, 189, 248, 0.15)",
-              color: "transparent",
-              textShadow: "0 0 50px rgba(42, 99, 228, 0.08)",
-            }}
-          >
+          <span className="text-7xl sm:text-9xl md:text-[11rem] lg:text-[13.5rem] font-black uppercase tracking-[0.12em] leading-none select-none watermark-stroke">
             {text}
           </span>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

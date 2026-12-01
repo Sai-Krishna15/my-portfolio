@@ -1,90 +1,72 @@
-import { useRef, useMemo } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import * as THREE from "three";
-
-// Deterministic pseudo-random number generator
-function pseudoRandom(seed: number) {
-  const x = Math.sin(seed * 9999) * 10000;
-  return x - Math.floor(x);
-}
-
-function Particles({ count = 180 }: { count?: number }) {
-  const points = useRef<THREE.Points>(null!);
-
-  const [positions, colors] = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const colorChoices = [
-      new THREE.Color("#64748b"), // slate
-      new THREE.Color("#38bdf8"), // sky
-      new THREE.Color("#818cf8"), // indigo
-    ];
-
-    for (let i = 0; i < count; i++) {
-      const r1 = pseudoRandom(i * 3 + 1);
-      const r2 = pseudoRandom(i * 3 + 2);
-      const r3 = pseudoRandom(i * 3 + 3);
-      const r4 = pseudoRandom(i * 3 + 4);
-
-      pos[i * 3] = (r1 - 0.5) * 35;
-      pos[i * 3 + 1] = (r2 - 0.5) * 35;
-      pos[i * 3 + 2] = (r3 - 0.5) * 20;
-
-      const c = colorChoices[Math.floor(r4 * colorChoices.length)];
-      col[i * 3] = c.r;
-      col[i * 3 + 1] = c.g;
-      col[i * 3 + 2] = c.b;
-    }
-    return [pos, col];
-  }, [count]);
-
-  useFrame((state, delta) => {
-    if (!points.current) return;
-    points.current.rotation.y += delta * 0.015;
-    points.current.rotation.x += delta * 0.008;
-
-    // Smooth subtle mouse parallax
-    const targetX = (state.pointer.x * 1.5 - points.current.position.x) * 0.02;
-    const targetY = (state.pointer.y * 1.5 - points.current.position.y) * 0.02;
-    points.current.position.x += targetX;
-    points.current.position.y += targetY;
-  });
-
-  return (
-    <points ref={points}>
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
-        <bufferAttribute
-          attach="attributes-color"
-          args={[colors, 3]}
-        />
-      </bufferGeometry>
-      <pointsMaterial
-        size={0.05}
-        vertexColors
-        transparent
-        opacity={0.3}
-        sizeAttenuation
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-      />
-    </points>
-  );
-}
-
 export function BackgroundCanvas() {
   return (
-    <div className="fixed inset-0 pointer-events-none z-0">
-      <Canvas
-        camera={{ position: [0, 0, 15], fov: 60 }}
-        gl={{ alpha: true, antialias: false, powerPreference: "high-performance" }}
-        dpr={[1, 1.5]}
-      >
-        <Particles count={180} />
-      </Canvas>
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
+    >
+      {/* Crisp architectural grid */}
+      <div className="absolute inset-0 bg-architectural-grid opacity-90" />
+
+      {/* Fine radial dot matrix layer */}
+      <div
+        className="absolute inset-0 opacity-60 dark:opacity-50"
+        style={{
+          backgroundImage:
+            "radial-gradient(var(--dot-color) 1.25px, transparent 1.25px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
+
+      {/* Top ambient Royal Blue (#0E2F76) / Powder Blue (#A9C0E0) wash */}
+      <div
+        className="absolute -top-40 left-1/2 -translate-x-1/2 w-[1040px] h-[560px] rounded-full opacity-55 dark:opacity-60"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(169, 192, 224, 0.55) 0%, rgba(14, 47, 118, 0.22) 48%, transparent 72%)",
+        }}
+      />
+
+      {/* Bottom-left subtle Powder Blue depth wash */}
+      <div
+        className="absolute bottom-0 -left-32 w-[680px] h-[480px] rounded-full opacity-40 dark:opacity-35"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(169, 192, 224, 0.45) 0%, rgba(14, 47, 118, 0.14) 50%, transparent 72%)",
+        }}
+      />
+
+      {/* Bottom-right subtle Royal Blue depth wash */}
+      <div
+        className="absolute -bottom-40 -right-32 w-[780px] h-[540px] rounded-full opacity-40 dark:opacity-45"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(14, 47, 118, 0.25) 0%, transparent 70%)",
+        }}
+      />
+
+      {/* Architectural geometric rings (pure CSS transform, 0 JS overhead) */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[880px] h-[880px] text-brand dark:text-brand-powder opacity-[0.12] dark:opacity-[0.14]">
+        <svg viewBox="0 0 800 800" className="w-full h-full animate-spin-slow">
+          <circle
+            cx="400"
+            cy="400"
+            r="360"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            strokeDasharray="8 14"
+          />
+          <circle
+            cx="400"
+            cy="400"
+            r="260"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            strokeDasharray="3 10"
+          />
+        </svg>
+      </div>
     </div>
   );
 }

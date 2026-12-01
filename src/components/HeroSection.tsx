@@ -1,8 +1,8 @@
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
 import { HeroDevAtlasCard } from "./HeroDevAtlasCard";
 import { HeroNegativeMaskHeader } from "./HeroNegativeMaskHeader";
 import { TypewriterRole } from "./AnimatedText";
-import { SectionParallaxWatermark } from "./SectionParallaxWatermark";
 import { personalInfo } from "../data/portfolioData";
 import { getMailtoUrl, openMailbox } from "../utils/mailHelper";
 import {
@@ -23,37 +23,50 @@ import {
 } from "react-icons/si";
 
 export function HeroSection() {
+  const heroRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".hero-stagger",
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: "power3.out",
+          force3D: true,
+        }
+      );
+    }, heroRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={heroRef}
       id="hero"
-      className="relative pt-24 sm:pt-32 pb-8 sm:pb-12 px-4 sm:px-8 max-w-7xl mx-auto overflow-hidden"
+      className="relative w-full min-w-0 pt-24 sm:pt-32 pb-8 sm:pb-12 px-4 sm:px-8 max-w-7xl mx-auto overflow-hidden"
     >
-      {/* Background Parallax Outline Typography */}
-      <SectionParallaxWatermark
-        text="ARCHITECT"
-        tag="FULL-STACK & GRAPH SYSTEMS"
-        direction="left-to-right"
-        topOffset="top-8 sm:top-14"
-      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         {/* Left Column: Profile, Value Proposition & Actions (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-4 sm:gap-5 text-left z-10">
-          {/* Header Status Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/10 bg-slate-900/80 backdrop-blur-md w-fit max-w-full"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="font-mono text-xs font-medium text-slate-200">
+          {/* Name & Role Label */}
+          <div className="hero-stagger inline-flex items-center gap-2.5 px-3 py-1 rounded-full border border-[#A9C0E0]/45 dark:border-[#A9C0E0]/15 bg-white dark:bg-[#0D1322] w-fit max-w-full shadow-sm dark:shadow-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand dark:bg-brand-light shrink-0" />
+            <span className="font-mono text-xs font-medium text-zinc-700 dark:text-zinc-300">
               Mohan Mani Sai Krishna Siginamsetty
             </span>
-          </motion.div>
+          </div>
 
           {/* Hero Negative Mask Header & Subtitle */}
-          <div>
+          <div className="hero-stagger">
             <HeroNegativeMaskHeader />
             <div className="mt-3">
               <TypewriterRole />
@@ -61,59 +74,45 @@ export function HeroSection() {
           </div>
 
           {/* Value Proposition Description */}
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl"
-          >
-            Creator of <strong className="text-white">DevAtlas</strong> (Developer Knowledge Graph Platform). Experienced in architecting SaaS analytics with 50–60% SQL query optimization, scaling Socket.IO feeds for 5,000+ active users, and designing multi-hop graph traversal systems.
-          </motion.p>
+          <p className="hero-stagger text-zinc-600 dark:text-zinc-400 text-sm sm:text-base leading-relaxed max-w-2xl">
+            Creator of <strong className="text-zinc-950 dark:text-zinc-100 font-semibold">DevAtlas</strong> (Developer Knowledge Graph Platform). Experienced in architecting SaaS analytics with 50–60% SQL query optimization, scaling Socket.IO feeds for 5,000+ active users, and designing multi-hop graph traversal systems.
+          </p>
 
           {/* Contact Details Quick Bar */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.25 }}
-            className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs font-mono text-slate-400"
-          >
+          <div className="hero-stagger flex flex-wrap items-center gap-y-2 gap-x-4 text-xs font-mono text-zinc-500 dark:text-zinc-400">
             <a
               href={getMailtoUrl(personalInfo.email)}
               onClick={(e) => {
                 e.preventDefault();
                 openMailbox(personalInfo.email);
               }}
-              className="flex items-center gap-1.5 text-slate-300 hover:text-sky-300 transition-colors cursor-pointer group"
+              className="flex items-center gap-1.5 text-zinc-800 dark:text-zinc-300 hover:text-brand dark:hover:text-brand-light transition-colors cursor-pointer group"
               title="Click to open mailbox"
             >
-              <FiMail className="text-sky-400 group-hover:scale-110 transition-transform" />
+              <FiMail className="text-brand dark:text-brand-light" />
               <span>{personalInfo.email}</span>
             </a>
-            <span className="text-slate-700 hidden sm:inline">•</span>
-            <span className="flex items-center gap-1.5 text-slate-400">
-              <FiMapPin className="text-indigo-400" /> {personalInfo.location}
+            <span className="text-zinc-300 dark:text-zinc-700 hidden sm:inline">/</span>
+            <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+              <FiMapPin className="text-zinc-400 dark:text-zinc-500" /> {personalInfo.location}
             </span>
-          </motion.div>
+          </div>
 
           {/* Action CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1"
-          >
+          <div className="hero-stagger flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <a
               href={personalInfo.devAtlasLive}
               target="_blank"
               rel="noreferrer"
-              className="group px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-display font-semibold text-sm transition-all shadow-[0_0_20px_rgba(56,189,248,0.3)] hover:shadow-[0_0_25px_rgba(56,189,248,0.5)] flex items-center justify-center gap-2"
+              className="group px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-display font-medium text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
             >
-              Explore DevAtlas Live <FiExternalLink className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              Explore DevAtlas Live{" "}
+              <FiExternalLink className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
 
             <a
               href="#projects"
-              className="px-5 py-3 rounded-xl border border-white/10 hover:border-white/25 bg-slate-900/80 hover:bg-slate-900 text-slate-200 hover:text-white font-display text-sm transition-all flex items-center justify-center gap-2"
+              className="px-5 py-3 rounded-xl border border-[#A9C0E0]/45 dark:border-[#A9C0E0]/15 hover:border-zinc-300 dark:hover:border-white/20 bg-white dark:bg-[#0D1322] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white font-display text-sm transition-colors flex items-center justify-center gap-2"
             >
               <span>Production Work</span>
               <FiArrowDown size={14} />
@@ -123,29 +122,24 @@ export function HeroSection() {
               href={personalInfo.linkedin}
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-xl border border-white/10 hover:border-white/25 bg-slate-900/60 text-slate-300 hover:text-white transition-colors flex items-center justify-center"
+              className="p-3 rounded-xl border border-[#A9C0E0]/45 dark:border-[#A9C0E0]/15 hover:border-zinc-300 dark:hover:border-white/20 bg-white dark:bg-[#0D1322] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors flex items-center justify-center"
               aria-label="LinkedIn"
             >
               <FiLinkedin size={18} />
             </a>
-          </motion.div>
+          </div>
         </div>
 
         {/* Right Column: Clean DevAtlas Architecture Card (5 cols) */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="lg:col-span-5 w-full flex items-center justify-center"
-        >
+        <div className="hero-stagger lg:col-span-5 w-full flex items-center justify-center">
           <HeroDevAtlasCard />
-        </motion.div>
+        </div>
       </div>
 
-      {/* Verified Stack Marquee Bar */}
-      <div className="pt-6 sm:pt-8 mt-6 sm:mt-8 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider flex items-center gap-2">
-          <FiShare2 className="text-sky-400" /> Core Engineering Stack:
+      {/* Verified Stack Bar */}
+      <div className="hero-stagger pt-6 sm:pt-8 mt-6 sm:mt-8 border-t border-[#A9C0E0]/45 dark:border-[#A9C0E0]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-[11px] font-mono text-zinc-500 uppercase tracking-wider flex items-center gap-2">
+          <FiShare2 className="text-brand dark:text-brand-light" /> Core Stack
         </span>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -161,9 +155,9 @@ export function HeroSection() {
             return (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900/80 border border-white/10 text-xs font-mono text-slate-300"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-[#0D1322] border border-[#A9C0E0]/45 dark:border-[#A9C0E0]/15 text-xs font-mono text-zinc-700 dark:text-zinc-300"
               >
-                <Icon className="text-sky-400 text-xs" />
+                <Icon className="text-brand dark:text-brand-light text-xs" />
                 {item.name}
               </span>
             );

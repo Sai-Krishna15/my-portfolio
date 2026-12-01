@@ -1,5 +1,8 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface AnimatedHeadingProps {
   children: string;
@@ -12,58 +15,60 @@ export function AnimatedHeading({
   children,
   className = "",
   highlightWords = [],
-  highlightColor = "text-sky-400",
+  highlightColor = "text-brand dark:text-brand-light",
 }: AnimatedHeadingProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const words = children.split(" ");
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05,
-        delayChildren: 0.08,
-      },
-    },
-  };
+  useEffect(() => {
+    const el = headingRef.current;
+    if (!el) return;
 
-  const wordVariants = {
-    hidden: { opacity: 0, y: 15 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.45,
-        ease: "easeOut" as const,
-      },
-    },
-  };
+    const ctx = gsap.context(() => {
+      const wordSpans = el.querySelectorAll(".gsap-word");
+      gsap.fromTo(
+        wordSpans,
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.04,
+          ease: "power3.out",
+          force3D: true,
+          scrollTrigger: {
+            trigger: el,
+            start: "top 88%",
+            once: true,
+          },
+        }
+      );
+    }, headingRef);
+
+    return () => ctx.revert();
+  }, [children]);
 
   return (
-    <motion.h2
-      variants={containerVariants}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.2 }}
+    <h2
+      ref={headingRef}
       className={`font-display font-bold tracking-tight ${className}`}
     >
       {words.map((word, i) => {
-        const isHighlight = highlightWords.some(
-          (hw) => word.toLowerCase().includes(hw.toLowerCase())
+        const isHighlight = highlightWords.some((hw) =>
+          word.toLowerCase().includes(hw.toLowerCase())
         );
         return (
-          <motion.span
+          <span
             key={i}
-            variants={wordVariants}
-            className={`inline-block mr-[0.25em] ${
+            className={`gsap-word inline-block mr-[0.25em] will-change-transform ${
               isHighlight ? highlightColor : ""
             }`}
           >
             {word}
-          </motion.span>
+          </span>
         );
       })}
-    </motion.h2>
+    </h2>
   );
 }
 
@@ -111,32 +116,57 @@ export function TypewriterRole() {
   }, [displayText, isDeleting, currentRoleIndex]);
 
   return (
-    <div className="flex items-center gap-2 font-mono text-xs sm:text-sm text-slate-300 font-medium min-h-[26px]">
-      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
-      <span className="text-sky-300 font-semibold">{displayText}</span>
-      <span className="w-[2px] h-4 bg-sky-400 inline-block animate-pulse" />
+    <div className="flex items-center gap-2 font-mono text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium min-h-[26px]">
+      <span className="text-brand dark:text-brand-light font-mono">&gt;</span>
+      <span className="text-zinc-900 dark:text-zinc-200 font-medium">{displayText}</span>
+      <span className="w-[2px] h-4 bg-brand dark:bg-brand-light inline-block animate-pulse" />
     </div>
   );
 }
 
+interface ScrollRevealProps {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}
+
 export function ScrollReveal({
   children,
-  className = "",
   delay = 0,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
+  className = "",
+}: ScrollRevealProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { y: 20, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          delay,
+          ease: "power3.out",
+          force3D: true,
+          scrollTrigger: {
+            trigger: el,
+            start: "top 90%",
+            once: true,
+          },
+        }
+      );
+    }, ref);
+
+    return () => ctx.revert();
+  }, [delay]);
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.5, delay, ease: "easeOut" }}
-      className={className}
-    >
+    <div ref={ref} className={`will-change-transform ${className}`}>
       {children}
-    </motion.div>
+    </div>
   );
 }

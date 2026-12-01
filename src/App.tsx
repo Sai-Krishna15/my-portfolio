@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { flushSync } from "react-dom";
 import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BackgroundCanvas } from "./components/BackgroundCanvas";
 import { CustomCursor } from "./components/CustomCursor";
+import { SplashIntro } from "./components/SplashIntro";
 import { Navbar } from "./components/Navbar";
 import { HeroSection } from "./components/HeroSection";
 import { KineticStackTicker } from "./components/KineticStackTicker";
@@ -13,62 +17,113 @@ import { ContactSection } from "./components/ContactSection";
 import { Footer } from "./components/Footer";
 import "./App.css";
 
+gsap.registerPlugin(ScrollTrigger);
+
 function App() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const saved = localStorage.getItem("portfolio-theme");
+    return saved ? saved === "dark" : false;
+  });
+
   useEffect(() => {
-    // Initialize Lenis smooth scroll
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add("dark");
+      localStorage.setItem("portfolio-theme", "dark");
+    } else {
+      root.classList.remove("dark");
+      localStorage.setItem("portfolio-theme", "light");
+    }
+  }, [isDark]);
+
+  // Smooth top-to-bottom page-tear transition when toggling Light / Dark theme
+  const handleToggleTheme = useCallback(() => {
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+
+    if (!doc.startViewTransition) {
+      setIsDark((prev) => !prev);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        setIsDark((prev) => {
+          const next = !prev;
+          if (next) {
+            root.classList.add("dark");
+          } else {
+            root.classList.remove("dark");
+          }
+          return next;
+        });
+      });
+    });
+
+    transition.finished.finally(() => {
+      root.classList.remove("theme-transitioning");
+    });
+  }, []);
+
+  useEffect(() => {
+    // Initialize Lenis smooth scroll and sync directly with GSAP ScrollTrigger
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: "vertical",
       gestureOrientation: "vertical",
       smoothWheel: true,
-      touchMultiplier: 2,
+      syncTouch: false,
+      wheelMultiplier: 0.95,
     });
 
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
+    lenis.on("scroll", ScrollTrigger.update);
 
-    requestAnimationFrame(raf);
+    const updateLenis = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
+      gsap.ticker.remove(updateLenis);
       lenis.destroy();
     };
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#030712] text-slate-100 overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Subtle Background 3D Space Atmosphere */}
+    <div className="relative min-h-screen bg-[#F4FEFF] dark:bg-[#070B14] text-[#091326] dark:text-[#F4FEFF] overflow-x-hidden selection:bg-brand/20 selection:text-brand dark:selection:text-brand-powder transition-colors duration-200">
+      {/* Swiggy-style Animated Name Splash Intro */}
+      {showSplash && <SplashIntro onComplete={() => setShowSplash(false)} />}
+
+      {/* Enriched Lightweight CSS Architectural Backdrop */}
       <BackgroundCanvas />
 
-      {/* Sleek Custom Cursor for non-touch screens */}
+      {/* Sleek GSAP Cursor for desktop pointer devices */}
       <CustomCursor />
 
-      {/* Sticky Header Navigation */}
-      <Navbar />
+      {/* Sticky Header Navigation with Black/White Theme Toggle */}
+      <Navbar
+        isDark={isDark}
+        onToggleTheme={handleToggleTheme}
+        hideBrand={showSplash}
+      />
 
       {/* Main Sections */}
       <main className="relative z-10 flex flex-col">
-        {/* Section 0: Hero with DevAtlas Showcase */}
         <HeroSection />
-
-        {/* Ambient Kinetic Marquee Ticker */}
         <KineticStackTicker />
-
-        {/* Section 1: Executive Profile & Bento Grid with Metrics */}
         <AboutSection />
-
-        {/* Section 2: Technical Skills Deck & Matrix */}
         <SkillsSection />
-
-        {/* Section 3: Real Production Projects */}
         <ProjectsSection />
-
-        {/* Section 4: Professional Experience */}
         <ExperienceSection />
-
-        {/* Section 5: Direct Contact */}
         <ContactSection />
       </main>
 

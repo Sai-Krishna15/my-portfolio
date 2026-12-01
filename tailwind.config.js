@@ -1,9 +1,17 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{html,js,jsx,ts,tsx}"],
   theme: {
     extend: {
       colors: {
+        brand: {
+          DEFAULT: "#0E2F76",
+          hover: "#15419e",
+          light: "#A9C0E0",
+          powder: "#A9C0E0",
+          ice: "#F4FEFF",
+        },
         background: "#030712",
         surface: {
           DEFAULT: "rgba(17, 24, 39, 0.7)",

@@ -28,20 +28,40 @@ html.lenis body {
     "Segoe UI", sans-serif;
   line-height: 1.6;
   font-weight: 400;
-  color-scheme: dark;
-  background-color: #070B13;
-  color: #f1f5f9;
+  color-scheme: light;
+  --bg-page: #F4FEFF;
+  --bg-surface: #ffffff;
+  --bg-inset: #ebf7fa;
+  --border-subtle: rgba(14, 47, 118, 0.16);
+  --border-hover: rgba(14, 47, 118, 0.34);
+  --grid-line: rgba(14, 47, 118, 0.10);
+  --dot-color: rgba(14, 47, 118, 0.28);
+  --watermark-stroke: rgba(14, 47, 118, 0.22);
+  --watermark-fill: rgba(14, 47, 118, 0.035);
+  --text-primary: #091326;
+  --text-secondary: #3b4b66;
+  --card-shadow: 0 1px 3px rgba(14, 47, 118, 0.05), 0 8px 24px -12px rgba(14, 47, 118, 0.08);
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
 
-  --bg-gradient: radial-gradient(
-      circle at 50% 0%,
-      rgba(56, 189, 248, 0.06) 0%,
-      transparent 50%
-    ),
-    #070B13;
+html.dark {
+  color-scheme: dark;
+  --bg-page: #070B14;
+  --bg-surface: #0D1322;
+  --bg-inset: #070B14;
+  --border-subtle: rgba(169, 192, 224, 0.16);
+  --border-hover: rgba(169, 192, 224, 0.34);
+  --grid-line: rgba(169, 192, 224, 0.08);
+  --dot-color: rgba(169, 192, 224, 0.34);
+  --watermark-stroke: rgba(169, 192, 224, 0.22);
+  --watermark-fill: rgba(169, 192, 224, 0.035);
+  --text-primary: #F4FEFF;
+  --text-secondary: #A9C0E0;
+  --card-shadow: none;
 }
 
 *,
@@ -53,9 +73,35 @@ html.lenis body {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg-gradient);
-  background-attachment: fixed;
-  color: #e2e8f0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Subtle architectural grid background (pure CSS, zero GPU/JS overhead) */
+.bg-architectural-grid {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+}
+
+/* Crisp matte card surface adapting cleanly to light/dark themes */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.surface-card:hover {
+  border-color: var(--border-hover);
+}
+
+.watermark-stroke {
+  -webkit-text-stroke: 1.5px var(--watermark-stroke);
+  color: var(--watermark-fill);
 }
 
 /* Custom Scrollbar */
@@ -64,20 +110,19 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #070B13;
+  background: var(--bg-page);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(113, 113, 122, 0.3);
   border-radius: 9999px;
-  border: 1px solid #070B13;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.4);
+  background: rgba(14, 47, 118, 0.7);
 }
 
-/* Hide scrollbar utility for mobile tab strips */
+/* Hide scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -86,57 +131,30 @@ body {
   scrollbar-width: none;
 }
 
-/* Sleek custom horizontal scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-  height: 5px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 9999px;
-  margin: 0 16px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.45);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.8);
-}
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(56, 189, 248, 0.45) rgba(255, 255, 255, 0.05);
-  -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
+/* Smooth Top-to-Bottom Page Tear Theme Transition (View Transitions API) */
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-/* Noise & Grid Overlay */
-.bg-grid-pattern {
-  background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
 }
 
-/* Glassmorphism Classes */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
+  animation: theme-tear-down 0.68s cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
 
-/* Unified Clean Gradient Text */
-.text-gradient-cyan {
-  background: linear-gradient(135deg, #ffffff 20%, #38bdf8 80%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.text-gradient-purple {
-  background: linear-gradient(135deg, #ffffff 20%, #818cf8 80%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@keyframes theme-tear-down {
+  0% {
+    clip-path: polygon(0% 0%, 100% 0%, 100% 0%, 78% 2%, 52% 0%, 24% 3%, 0% 0%);
+  }
+  50% {
+    clip-path: polygon(0% 0%, 100% 0%, 100% 50%, 78% 55%, 52% 49%, 24% 56%, 0% 50%);
+  }
+  100% {
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 78% 100%, 52% 100%, 24% 100%, 0% 100%);
+  }
 }

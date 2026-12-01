@@ -1,106 +1,92 @@
-import { useEffect, useState } from "react";
-import { motion, useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
 
 export function CustomCursor() {
-  const [isHovered, setIsHovered] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-
-  const springConfig = { damping: 25, stiffness: 250, mass: 0.5 };
-  const cursorX = useSpring(-100, springConfig);
-  const cursorY = useSpring(-100, springConfig);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Only enable custom cursor on non-touch fine pointer devices
-    if (window.matchMedia("(pointer: coarse)").matches) {
+    // Only enable on desktop devices with a fine pointer (never on mobile/touch)
+    if (
+      typeof window === "undefined" ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
       return;
     }
 
-    const moveCursor = (e: MouseEvent) => {
-      cursorX.set(e.clientX);
-      cursorY.set(e.clientY);
-      if (!isVisible) setIsVisible(true);
+    const ring = ringRef.current;
+    const dot = dotRef.current;
+    if (!ring || !dot) return;
+
+    const xRing = gsap.quickTo(ring, "x", { duration: 0.25, ease: "power3.out" });
+    const yRing = gsap.quickTo(ring, "y", { duration: 0.25, ease: "power3.out" });
+    const xDot = gsap.quickTo(dot, "x", { duration: 0.08, ease: "power3.out" });
+    const yDot = gsap.quickTo(dot, "y", { duration: 0.08, ease: "power3.out" });
+
+    let visible = false;
+
+    const onMove = (e: MouseEvent) => {
+      if (!visible) {
+        visible = true;
+        ring.style.opacity = "1";
+        dot.style.opacity = "1";
+      }
+      xRing(e.clientX);
+      yRing(e.clientY);
+      xDot(e.clientX);
+      yDot(e.clientY);
     };
 
-    const handlePointerOver = (e: MouseEvent) => {
+    const onOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (
-        target.closest(
-          "a, button, input, textarea, [role='button'], [data-cursor='hover'], .interactive-hover"
-        )
-      ) {
-        setIsHovered(true);
+      if (target.closest("a, button, input, textarea, [role='button']")) {
+        gsap.to(ring, {
+          scale: 1.5,
+          borderColor: "rgba(96, 165, 250, 0.7)",
+          duration: 0.2,
+        });
       }
     };
 
-    const handlePointerOut = (e: MouseEvent) => {
+    const onOut = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (
-        target.closest(
-          "a, button, input, textarea, [role='button'], [data-cursor='hover'], .interactive-hover"
-        )
-      ) {
-        setIsHovered(false);
+      if (target.closest("a, button, input, textarea, [role='button']")) {
+        gsap.to(ring, {
+          scale: 1,
+          borderColor: "rgba(255, 255, 255, 0.25)",
+          duration: 0.2,
+        });
       }
     };
 
-    const handleMouseLeave = () => setIsVisible(false);
-    const handleMouseEnter = () => setIsVisible(true);
+    const onLeave = () => {
+      visible = false;
+      ring.style.opacity = "0";
+      dot.style.opacity = "0";
+    };
 
-    window.addEventListener("mousemove", moveCursor);
-    window.addEventListener("mouseover", handlePointerOver);
-    window.addEventListener("mouseout", handlePointerOut);
-    document.addEventListener("mouseleave", handleMouseLeave);
-    document.addEventListener("mouseenter", handleMouseEnter);
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mouseover", onOver, { passive: true });
+    window.addEventListener("mouseout", onOut, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
 
     return () => {
-      window.removeEventListener("mousemove", moveCursor);
-      window.removeEventListener("mouseover", handlePointerOver);
-      window.removeEventListener("mouseout", handlePointerOut);
-      document.removeEventListener("mouseleave", handleMouseLeave);
-      document.removeEventListener("mouseenter", handleMouseEnter);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseover", onOver);
+      window.removeEventListener("mouseout", onOut);
+      document.removeEventListener("mouseleave", onLeave);
     };
-  }, [cursorX, cursorY, isVisible]);
-
-  if (!isVisible) return null;
+  }, []);
 
   return (
     <div className="hidden md:block pointer-events-none fixed inset-0 z-50 overflow-hidden">
-      {/* Outer Glow Ring */}
-      <motion.div
-        className="fixed top-0 left-0 rounded-full border border-cyan-400/50 pointer-events-none"
-        style={{
-          x: cursorX,
-          y: cursorY,
-          translateX: "-50%",
-          translateY: "-50%",
-        }}
-        animate={{
-          width: isHovered ? 54 : 32,
-          height: isHovered ? 54 : 32,
-          backgroundColor: isHovered
-            ? "rgba(56, 189, 248, 0.12)"
-            : "rgba(56, 189, 248, 0.03)",
-          borderColor: isHovered
-            ? "rgba(192, 132, 252, 0.8)"
-            : "rgba(56, 189, 248, 0.4)",
-          boxShadow: isHovered
-            ? "0 0 20px rgba(192, 132, 252, 0.4)"
-            : "0 0 10px rgba(56, 189, 248, 0.2)",
-        }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      <div
+        ref={ringRef}
+        className="fixed top-0 left-0 w-7 h-7 -ml-3.5 -mt-3.5 rounded-full border border-white/25 opacity-0 transition-opacity duration-200 will-change-transform"
       />
-      {/* Center Precision Dot */}
-      <motion.div
-        className="fixed top-0 left-0 w-1.5 h-1.5 bg-cyan-300 rounded-full pointer-events-none shadow-[0_0_8px_#38bdf8]"
-        style={{
-          x: cursorX,
-          y: cursorY,
-          translateX: "-50%",
-          translateY: "-50%",
-        }}
-        animate={{
-          scale: isHovered ? 0 : 1,
-        }}
+      <div
+        ref={dotRef}
+        className="fixed top-0 left-0 w-1 h-1 -ml-0.5 -mt-0.5 rounded-full bg-brand-light opacity-0 transition-opacity duration-200 will-change-transform"
       />
     </div>
   );
